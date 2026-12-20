@@ -1,0 +1,6 @@
+fastapi
+uvicorn[standard]
+pdfplumber
+anthropic
+python-multipart
+certifi>=2026.11.20
