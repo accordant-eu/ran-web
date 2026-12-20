@@ -11,12 +11,25 @@ jobs:
     name: Deploy to production
     runs-on: ubuntu-latest
     if: github.event.workflow_run.conclusion == 'success'
+    permissions:
+      contents: read
+      id-token: write   # GitHub's identity token, exchanged for a short-lived Tailscale node (no stored secret)
 
     steps:
+      # Deploy over the tailnet: Hostinger drops bursts of SSH logins from GitHub's public
+      # addresses. The runner joins as an ephemeral tag:ci node, which may reach the VPS on 22 only.
+      - name: Join the tailnet
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ vars.TS_OAUTH_CLIENT_ID }}
+          audience: ${{ vars.TS_AUDIENCE }}
+          tags: tag:ci
+          ping: ${{ vars.DEPLOY_TAILNET_HOST }}
+
       - name: Deploy to server
         uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         with:
-          host: ${{ secrets.DEPLOY_HOST }}
+          host: ${{ vars.DEPLOY_TAILNET_HOST }}
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_SSH_KEY }}
           script: |
