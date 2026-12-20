@@ -1,0 +1,22 @@
+# Fails while the PR carries the label `hold`, so no agent can merge it (required check in the
+# ruleset "hold-gate"). House rules: johanhellman/agent-commons HOUSE-RULES.md, section 2.
+name: hold-gate
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review, labeled, unlabeled]
+
+permissions: {}
+
+jobs:
+  hold-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Refuse while the PR is on hold
+        if: contains(github.event.pull_request.labels.*.name, 'hold')
+        run: |
+          echo "::error::This PR is labelled 'hold': nobody merges it until the label is removed by whoever set it or the owner."
+          exit 1
+      - name: Not on hold
+        run: echo "No hold label."
