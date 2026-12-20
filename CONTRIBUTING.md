@@ -51,6 +51,18 @@ pip install -r backend/requirements.txt pytest httpx
 pytest tests/ -v
 ```
 
+## Dependencies
+
+`backend/requirements.in` lists the direct dependencies; `backend/requirements.txt` is the
+pinned lockfile generated from it (Python 3.14), so local, CI and Docker builds install the
+same versions. After changing `requirements.in`, regenerate the lockfile:
+
+```bash
+uv pip compile backend/requirements.in --python-version 3.14 --universal -o backend/requirements.txt
+```
+
+To upgrade everything, add `--upgrade`. Dependabot (pip ecosystem) also proposes updates.
+
 ## CI pipeline
 
 Every push to `main` runs three jobs via GitHub Actions (`.github/workflows/ci.yml`):
