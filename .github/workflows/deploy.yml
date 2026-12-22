@@ -26,16 +26,21 @@ jobs:
           tags: tag:ci
           ping: ${{ vars.DEPLOY_TAILNET_HOST }}
 
+      # Its own deploy key, which on the VPS can run only /usr/local/sbin/deploy-ran-web
+      # (git pull, docker compose build --pull, up -d in /srv/ran-web), whatever is sent:
+      # tera12 scripts/vps-srv1055555/deploy/.
       - name: Deploy to server
-        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
-        with:
-          host: ${{ vars.DEPLOY_TAILNET_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          script: |
-            set -e
-            cd /srv/ran-web
-            git pull
-            docker compose build --pull
-            docker compose up -d
-            echo "Deployed: $(git rev-parse --short HEAD)"
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_TAILNET_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          # The VPS's public host key, pinned so the deploy refuses an impostor host.
+          HOST_KEY: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGKkQP4JaM916eOk2bzG04tWyw08Me1iyuMMEVjS0PHm
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s %s\n' "$DEPLOY_HOST" "$HOST_KEY" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "$DEPLOY_USER@$DEPLOY_HOST" deploy
+          rm -f ~/.ssh/deploy_key
